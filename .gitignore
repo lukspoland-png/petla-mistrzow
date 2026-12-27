@@ -1,0 +1,6 @@
+# zdjecia referencyjne (prawdziwe marki) i wyniki testow zostaja tylko na dysku
+referencje/
+zrzuty/
+RAPORT.md
+node_modules/
+*.log

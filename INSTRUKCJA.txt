@@ -1,0 +1,30 @@
+﻿PĘTLA MISTRZÓW: jak zagrać
+
+NA KOMPUTERZE
+1. Kliknij dwa razy plik "START - Graj".
+2. Otworzy się czarne okno, a po chwili gra w przeglądarce.
+3. Czarnego okna nie zamykaj, dopóki grasz. Koniec zabawy = zamknij je.
+Gdy Windows ostrzeże przed plikiem: "Więcej informacji", potem "Uruchom mimo to".
+
+STEROWANIE
+Strzałki lub W A S D: jazda       Spacja: nitro
+C: zmiana kamery                  R: powrót na tor
+Esc: pauza
+
+NA TELEFONIE
+1. Telefon i komputer muszą być w tej samej sieci Wi-Fi.
+2. Na komputerze kliknij dwa razy "START - Graj na telefonie".
+3. Gdy Windows zapyta o zaporę, kliknij "Zezwól".
+4. Wpisz w przeglądarce telefonu adres z czarnego okna i obróć telefon poziomo.
+Przyciski na ekranie działają od razu. Skręcanie przechylaniem ruszy dopiero, gdy gra
+będzie w internecie pod adresem https. Tak chcą telefony, nie da się tego obejść.
+
+O CO CHODZI
+Startujesz ostatni i masz 3 okrążenia. Czyste wyprzedzenie: 150 punktów i trochę nitro.
+Wyprzedzenie z obcierką: 60 punktów. Poślizg też daje punkty i ładuje nitro.
+Zderzenie zwalnia, ale nie kończy wyścigu.
+
+GDY GRA PRZYCINA
+W menu wybierz "Niska" i zostaw zaznaczone "Pilnuj płynności".
+Laptop z dwiema kartami: Ustawienia Windows > System > Ekran > Grafika, dodaj swoją
+przeglądarkę i ustaw "Wysoka wydajność". Potem uruchom przeglądarkę od nowa.

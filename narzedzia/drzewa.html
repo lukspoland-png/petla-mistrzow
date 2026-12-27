@@ -1,0 +1,27 @@
+<script type="importmap">{"imports":{"three":"/node/node_modules/three/build/three.module.js","three/addons/":"/node/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+// wypalanie bilbordow drzew (albedo*AO + normalne) z modeli Poly Haven CC0
+import * as THREE from 'three'; import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const W=512,H=1024; const r=new THREE.WebGLRenderer({alpha:true,preserveDrawingBuffer:true,antialias:true}); r.setSize(W,H); r.setPixelRatio(1); r.setClearColor(0,0); r.shadowMap.enabled=true; r.shadowMap.type=THREE.PCFShadowMap; document.body.append(r.domElement);
+window.bake=async(url,pick,rot)=>{
+  const g=(await new GLTFLoader().loadAsync(url)).scene; const kids=g.children.length>1?g.children:[g]; const o=kids[pick%kids.length]; const names=kids.map(k=>k.name);
+  const s=new THREE.Scene(); const piv=new THREE.Group(); piv.add(o); o.position.set(0,0,0); piv.rotation.y=rot; s.add(piv); piv.updateMatrixWorld(true);
+  const b=new THREE.Box3().setFromObject(piv), sz=b.getSize(new THREE.Vector3()), c=b.getCenter(new THREE.Vector3());
+  const half=Math.max(sz.y/2, sz.x/2*H/W)*1.01; const cam=new THREE.OrthographicCamera(-half*W/H,half*W/H,half*2,0,.1,200); cam.position.set(c.x,b.min.y,c.z+60);
+  const L=new THREE.DirectionalLight(0xffffff,1); L.castShadow=true; const R=sz.length()*.55; Object.assign(L.shadow.camera,{left:-R,right:R,top:R,bottom:-R,near:1,far:120}); L.shadow.mapSize.set(2048,2048); L.shadow.bias=-.002; L.shadow.normalBias=.01; s.add(L,L.target); L.target.position.copy(c);
+  const mats=[]; o.traverse(m=>{ if(m.isMesh){m.castShadow=m.receiveShadow=true; mats.push([m,m.material]);} });
+  const lam=new THREE.MeshLambertMaterial({color:0xffffff,side:2});
+  const cut=m=>({map:null,alphaMap:null});
+  const c2=document.createElement('canvas'); c2.width=W;c2.height=H; const x=c2.getContext('2d',{willReadFrequently:true});
+  const grab=()=>{ x.clearRect(0,0,W,H); x.drawImage(r.domElement,0,0); return x.getImageData(0,0,W,H).data; };
+  const acc=new Float32Array(W*H); const N=14; r.toneMapping=THREE.NoToneMapping; r.outputColorSpace=THREE.LinearSRGBColorSpace;
+  for(const [m,mt] of mats){ m.material=new THREE.MeshLambertMaterial({color:0xffffff,side:2,alphaTest:mt.alphaTest||(mt.transparent?.5:0),map:null}); }
+  for(let i=0;i<N;i++){ const a=i*2.399, y=.25+.75*(i+.5)/N, q=Math.sqrt(1-y*y); L.position.set(c.x+Math.cos(a)*q*40,c.y+y*40,c.z+Math.abs(Math.sin(a))*q*40); L.intensity=Math.PI; r.render(s,cam); const d=grab(); for(let k=0;k<W*H;k++)acc[k]+=d[k*4]/255/N; }
+  for(const [m,mt] of mats) m.material=new THREE.MeshBasicMaterial({map:mt.map,color:mt.color,side:2,alphaTest:mt.alphaTest,vertexColors:false});
+  r.outputColorSpace=THREE.SRGBColorSpace; r.render(s,cam); const d=grab(); const out=x.createImageData(W,H);
+  for(let k=0;k<W*H;k++){ const ao=Math.pow(Math.min(1,.12+acc[k]*2.1),.8/1); for(let j=0;j<3;j++) out.data[k*4+j]=d[k*4+j]*Math.pow(ao,.6); out.data[k*4+3]=d[k*4+3]; }
+  x.putImageData(out,0,0); const A=c2.toDataURL('image/png');
+  for(const [m] of mats) m.material=new THREE.MeshNormalMaterial({side:2}); r.outputColorSpace=THREE.LinearSRGBColorSpace; r.render(s,cam); grab(); const Nn=c2.toDataURL('image/png');
+  return {A,N:Nn,names,size:[half*W/H*2,half*2]};
+}; window.ready=1;
+</script>
