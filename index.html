@@ -1,0 +1,23 @@
+<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#0b0c0e"><title>Pętla Mistrzów</title><link rel="icon" href="ikona.svg"><link rel="stylesheet" href="styl.css"></head>
+<body><canvas id="c"></canvas>
+<div id="hud" hidden>
+ <div class="pos"><span id="hPos">12</span><small id="hOf">/12</small></div>
+ <div class="lap"><b>Okrążenie</b> <span id="hLap">1/3</span></div><div class="pts"><b>Punkty</b> <span id="hPts">0</span></div>
+ <div class="times"><div><b>Czas</b><span id="hT">0:00.000</span></div><div><b>Ostatnie</b><span id="hL">–</span></div><div><b>Najlepsze</b><span id="hB">–</span></div></div>
+ <canvas id="map" width="300" height="300"></canvas>
+ <div class="spd"><div class="rpm"><i id="hR"></i></div><div class="row"><span id="hG">1</span><span id="hS">0</span><small>km/h</small></div><div class="nit"><i id="hN"></i></div><small class="nl">Nitro</small></div>
+ <div id="msg"></div><div id="wrong" hidden>Zły kierunek</div><div id="count"></div>
+ <div class="tools"><button id="bCam" aria-label="Zmień kamerę"><svg viewBox="0 0 24 24"><path d="M4 7h3l2-2h6l2 2h3v12H4z"/><circle cx="12" cy="13" r="3.6"/></svg></button><button id="bPause" aria-label="Pauza"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div>
+</div>
+<div id="touch" hidden><div class="tl"><button id="tL" aria-label="Skręt w lewo"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button id="tR" aria-label="Skręt w prawo"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div><div class="tr"><button id="tN">Nitro</button><button id="tB">Hamulec</button><button id="tG">Gaz</button></div></div>
+<div id="menu"><div class="mbox"><header><h1>Pętla Mistrzów</h1><p>Trzy okrążenia, dwanaście aut, cztery oblicza pogody.</p></header>
+ <section class="modes" id="modes" role="radiogroup" aria-label="Pogoda i trasa"></section>
+ <section class="opts"><div><h2>Kolor auta</h2><div id="cols" role="radiogroup" aria-label="Kolor auta"></div><p id="colN"></p></div>
+ <div><h2>Grafika</h2><div class="seg" id="qual" role="radiogroup" aria-label="Jakość grafiki"></div><label class="chk"><input type="checkbox" id="oAuto" checked> Pilnuj płynności (zmniejsza rozdzielczość, gdy brakuje klatek)</label></div>
+ <div><h2>Sterowanie</h2><p class="desk">Strzałki lub WASD, spacja: nitro, C: kamera, R: powrót na tor, Esc: pauza</p><label class="chk mob"><input type="checkbox" id="oTilt"> Skręcanie przechylaniem telefonu</label><label class="chk"><input type="checkbox" id="oSnd" checked> Dźwięk</label></div></section>
+ <div class="gor"><button id="go" class="big">Jedź</button><a href="licencje.txt" target="_blank">Autorzy i licencje</a></div><footer>© <span id="yr"></span> <a href="https://www.versusai.pl" target="_blank" rel="noopener">VERSUSAI</a></footer></div></div>
+<div id="load" hidden><div><p id="loadT">Wczytywanie toru</p><div class="bar"><i id="loadB"></i></div></div></div>
+<div id="pause" class="ov" hidden><div class="card"><h2>Pauza</h2><button class="big" id="pGo">Wróć do wyścigu</button><button id="pRe">Zacznij od nowa</button><button id="pMe">Menu główne</button></div></div>
+<div id="fin" class="ov" hidden><div class="card wide"><h2 id="fH">Meta</h2><div class="fgrid"><div><small>Pozycja</small><b id="fP"></b></div><div><small>Czas wyścigu</small><b id="fT"></b></div><div><small>Najlepsze okrążenie</small><b id="fB"></b></div><div><small>Punkty</small><b id="fS"></b></div></div><ol id="fL"></ol><div class="btns"><button class="big" id="fRe">Jedź jeszcze raz</button><button id="fMe">Menu główne</button></div></div></div>
+<div id="rot">Obróć telefon poziomo</div><div id="err" class="ov" hidden><div class="card"><h2>Nie udało się uruchomić gry</h2><p id="errT"></p></div></div>
+<script type="module" src="gra.js"></script></body></html>
