@@ -22,7 +22,7 @@ vec3 grade(vec3 c,vec3 d){
     c*=mix(vec3(1.),vec3(1.25,1.02,.80),smoothstep(.45,1.2,l)*(1.-w));
   } else if(uMode<1.5){ c=vec3(l)*vec3(.80,.93,1.10); c*=mix(.40,1.05,smoothstep(.1,.6,l)); c*=.62+.25*smoothstep(.5,.0,d.y); }
   else if(uMode<2.5){ float q=smoothstep(.08,.75,l); vec3 g=mix(vec3(.010,.013,.030),vec3(.150,.105,.165),q); float hz=exp(-max(d.y,0.)*5.5); g+=vec3(.40,.19,.17)*hz*(.22+q*1.5)+vec3(.05,.10,.20)*q*exp(-max(d.y,0.)*2.)*(.5+.5*sin(atan(d.z,d.x)*2.+1.)); c=g; }
-  else { c=mix(vec3(l),c,1.18); float w=pow(s,2.2); c*=mix(vec3(1.02,.80,.74),vec3(1.45,.86,.42),w); c*=mix(.62,1.15,smoothstep(.15,.7,l)); c+=vec3(1.,.36,.07)*pow(s,14.)*.55+vec3(.55,.20,.05)*exp(-max(d.y,0.)*7.)*(.35+.65*w); }
+  else { c=mix(vec3(l),c,.80); float w=pow(s,2.6); c*=mix(vec3(.84,.92,1.14),vec3(1.30,.93,.66),w); c*=mix(.62,1.12,smoothstep(.15,.7,l)); c+=vec3(1.,.42,.14)*pow(s,16.)*.42+vec3(.42,.19,.10)*exp(-max(d.y,0.)*8.)*(.18+.62*w); }
   return c*uGain;
 }
 #ifdef SUN

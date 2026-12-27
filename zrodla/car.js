@@ -9,7 +9,7 @@ let lib=null;
 async function load(){ if(lib)return lib; const [g,ao]=await Promise.all([new GLTFLoader().loadAsync('assets/car.glb'),tex('car_ao.webp',false,false)]); ao.flipY=false; ao.needsUpdate=true; const L=[{},{},{}]; g.scene.traverse(o=>{if(o.isMesh){const m=o.name.match(/^L(\d)_(.+)$/);if(m){o.updateMatrixWorld(true);L[m[1]][m[2]]=o.geometry;}}}); lib={L,ao}; return lib; }
 function numbers(){ return canvasTex(1024,1024,(c)=>{c.fillStyle='#000';c.fillRect(0,0,1024,1024);c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';const N=[27,8,14,33,46,5,62,19,88,21,75,9,3,54,77,12];N.forEach((n,i)=>{const x=(i%4)*256+128,y=(i>>2)*256+136;c.font='italic 900 168px "Arial Black",Arial,sans-serif';c.save();c.translate(x,y);c.scale(n>9?.80:1,1.05);c.fillText(n,-6,0);c.restore();});},{srgb:false}); }
 const DEC=/* glsl */`
-varying vec3 vO; varying vec3 vON; varying vec4 vCar; varying vec2 vAo; varying float vSpd; uniform sampler2D tNum; uniform sampler2D tAo; uniform float uCock; float vGr=0.;
+varying vec3 vO; varying vec3 vON; flat varying vec4 vCar; varying vec2 vAo; varying float vSpd; uniform sampler2D tNum; uniform sampler2D tAo; uniform float uCock; float vGr=0.;
 float num(vec2 p){ if(abs(p.x)>.5||abs(p.y)>.5) return 0.; float n=vCar.x; vec2 c=vec2(mod(n,4.),3.-floor(n/4.)); return texture2D(tNum,(c+p+.5)/4.).r; }
 float disc(vec2 p,float r){ float d=length(p)-r; return 1.-smoothstep(-fwidth(d),fwidth(d),d); }
 float ln(float d,float w){ float a=abs(d)-w; return 1.-smoothstep(-fwidth(a),fwidth(a),a); }
@@ -31,7 +31,7 @@ vec3 livery(vec3 b){ vec3 p=vO; float L=vCar.y; vec3 lt=vec3(.60,.595,.58),dk=ve
   if(gr>0.){ vec2 q=(abs(vON.y)>.6?p.xz:p.xy)*58.; vec2 r=vec2(1.,1.732),a1=mod(q,r)-r*.5,a2=mod(q+r*.5,r)-r*.5; vec2 gg=dot(a1,a1)<dot(a2,a2)?a1:a2; float hx=max(abs(gg.x),dot(abs(gg),vec2(.5,.866))); float m=smoothstep(.34,.44,hx); float fd=clamp(1.2-length(fwidth(q))*.9,0.,1.); c=mix(c,mix(vec3(.007),vec3(.004)+vec3(.035)*m,fd),gr); vGr=gr; }
   return c; }
 float drops(vec3 p,vec3 n,out vec3 dn){ dn=vec3(0.); vec3 a=abs(n); vec2 q=a.y>.6?p.xz:(a.x>.5?p.zy:p.xy); q*=46.; vec2 i=floor(q),f=fract(q)-.5; float h=h21(i); vec2 o=(vec2(h,fract(h*37.))-.5)*.55; float r=.12+.24*fract(h*91.); vec2 e=f-o; float d=length(e); float m=smoothstep(r,r*.75,d)*step(.42,h); dn=vec3(e.x,0.,e.y)*m*2.6; return m; }`;
-const PV='attribute vec4 aCar; varying vec3 vO; varying vec3 vON; varying vec4 vCar; varying vec2 vAo;';
+const PV='attribute vec4 aCar; varying vec3 vO; varying vec3 vON; flat varying vec4 vCar; varying vec2 vAo;';
 const V0='vO=position; vON=normal; vCar=aCar; vAo=uv;';
 // odbicie otoczenia "przeplywajace" po lakierze + swiatla latarni noca
 const FLOW=/* glsl */`{ vec3 Vw=normalize(wPos-cameraPosition); vec3 nw=normalize((vec4(normal,0.)*viewMatrix).xyz); vec3 rw=reflect(Vw,nw); float s=vCar.w; float low=smoothstep(-.10,.02,rw.y)*(1.-smoothstep(.10,.34,rw.y)); float az=atan(rw.x,rw.z)*3.; float fr=.04+.96*pow(1.-max(dot(-Vw,nw),0.),5.);
@@ -46,10 +46,10 @@ clearcoatSpecularIndirect*=mix(1.,aoT,.6);
 export async function makeCars(scene,Q,playerColor,nRiv){
   const {L,ao}=await load(); const uCock={value:0};const u0={tNum:{value:numbers()},tAo:{value:ao}}; const wet=()=>G.uWet.value>.5;
   const mk=(mask)=>{ const u={...u0,uCock:mask===0?uCock:{value:0}};
-    const P=(p,o={},phys=false)=>patch(new (phys?THREE.MeshPhysicalMaterial:THREE.MeshStandardMaterial)(p),{mask,u,pv:PV+'varying float vHead;',v0:V0+'vHead=atan(instanceMatrix[2].x,instanceMatrix[2].z);',pf:DEC+'\nvarying float vHead;\n#define GLOSS '+(o.gloss??'1.')+'\n',ao:aoF('.9'),...o,end:(o.end||'')+(o.flow===false?'':FLOW)});
+    const P=(p,o={},phys=false)=>patch(new (phys?THREE.MeshPhysicalMaterial:THREE.MeshStandardMaterial)(p),{mask,vc:true,u,pv:PV+'varying float vHead;',v0:V0+'vHead=atan(instanceMatrix[2].x,instanceMatrix[2].z);',pf:DEC+'\nvarying float vHead;\n#define GLOSS '+(o.gloss??'1.')+'\n',ao:aoF('.9'),...o,end:(o.end||'')+(o.flow===false?'':FLOW)});
     const carb=`vec3 q3=vO*62.; vec2 cq=abs(vON.y)>.6?q3.xz:(abs(vON.x)>.6?q3.zy:q3.xy); vec2 ci=floor(cq); float ck=mod(ci.x+ci.y,2.); vec2 cf=fract(cq); float wv=ck>.5?abs(cf.x-.5):abs(cf.y-.5); float cfd=clamp(1.-length(fwidth(cq))*.7,0.,1.); diffuseColor.rgb=vec3(.016)+vec3(.022)*mix(.5,(1.-wv*2.)*(.6+.4*ck),cfd);`;
     const M={
-      paint:P({color:0xffffff,roughness:.45,metalness:.0,clearcoat:1,clearcoatRoughness:.03,envMapIntensity:1.15,ior:1.5,specularIntensity:.45},{flow:true,lp:'material.clearcoat*=(1.-vGr)*(1.-mud);',map:`if(uCock>.5&&vO.z<1.5) discard; diffuseColor.rgb=livery(vColor.rgb); float mud=uMud*smoothstep(.75,.10,vO.y+.25*texture2D(uNoise,vO.zy*.9).g)*smoothstep(.25,.6,texture2D(uNoise,vO.zy*1.7+vO.x).b+.25); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.125,.07),mud*.85);`,rough:'roughnessFactor=mix(roughnessFactor,.95,max(mud,vGr*.7));',
+      paint:P({color:0xffffff,roughness:.45,metalness:.0,clearcoat:1,clearcoatRoughness:.03,envMapIntensity:1.15,ior:1.5,specularIntensity:.45},{flow:true,lp:'material.clearcoat*=(1.-vGr); ',map:`if(uCock>.5&&vO.z<1.5) discard; diffuseColor.rgb=livery(vColor.rgb);`,rough:'roughnessFactor=mix(roughnessFactor,.95,vGr*.7);',
         nrm:mask===0?`vec3 dn; float dm=0.; if(uWet>.5){ dm=drops(vO,vON,dn); normal=normalize(normal+mat3(viewMatrix)*dn*.55*uRain); }`:'',pf:DEC+'\nvarying float vHead;\n#define GLOSS 1.\n',ao:aoF('.9')},true),
       carbon:P({roughness:.34,metalness:.0,envMapIntensity:.95},{map:'if(uCock>.5&&vO.z<1.5) discard; '+carb,gloss:'.5'}),
       black:P({color:0x0a0a0b,roughness:.62},{flow:false}),
@@ -68,10 +68,10 @@ export async function makeCars(scene,Q,playerColor,nRiv){
   };
   const uHead={value:3},uTail={value:.5};
   const wm=(mask)=>({
-    tyre:patch(new THREE.MeshStandardMaterial({color:0x0b0b0c,roughness:.82}),{mask,pv:'varying vec3 vO;',v0:'vO=position;',pf:'varying vec3 vO;',map:`float r=length(vO.yz); float side=smoothstep(.118,.128,abs(vO.x)); float band=smoothstep(.330,.332,r)*(1.-smoothstep(.340,.342,r))*side; float an=atan(vO.y,vO.z); band*=step(.16,abs(fract(an/6.2832*2.)-.5)); diffuseColor.rgb=mix(vec3(.016,.016,.017)*(1.+.5*sin(r*900.)*side*.3),vec3(.42,.28,.02),band); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.13,.085,.05),uMud*.6);`,rough:'roughnessFactor=mix(.86,.5,uWet*.6+side*.2);',}),
-    rim:patch(new THREE.MeshStandardMaterial({color:0x1a1b1e,metalness:.85,roughness:.32}),{mask,pv:'varying vec3 vO;',v0:'vO=position;',pf:'varying vec3 vO;',map:'float r=length(vO.yz); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.40,.41,.43),smoothstep(.283,.287,r)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.45,.24,.03),smoothstep(.040,.036,r)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.13,.085,.05),uMud*.5);'}),
-    disc:patch(new THREE.MeshStandardMaterial({color:0x4a4744,metalness:.8,roughness:.4}),{mask,pv:'varying vec3 vO;',v0:'vO=position;',pf:'varying vec3 vO; uniform float uBrk;',emi:'totalEmissiveRadiance+=vec3(1.,.16,.02)*uBrk*smoothstep(.10,.17,length(vO.yz));'}),
-    cal:patch(new THREE.MeshStandardMaterial({color:0x8a0705,roughness:.4}),{mask}),
+    tyre:patch(new THREE.MeshStandardMaterial({color:0x0b0b0c,roughness:.82}),{mask,vc:true,pv:'varying vec3 vO;',v0:'vO=position;',pf:'varying vec3 vO;',map:`float r=length(vO.yz); float side=smoothstep(.118,.128,abs(vO.x)); float band=smoothstep(.330,.332,r)*(1.-smoothstep(.340,.342,r))*side; float an=atan(vO.y,vO.z); band*=step(.16,abs(fract(an/6.2832*2.)-.5)); diffuseColor.rgb=mix(vec3(.016,.016,.017)*(1.+.5*sin(r*900.)*side*.3),vec3(.42,.28,.02),band);`,rough:'roughnessFactor=mix(.86,.5,uWet*.6+side*.2);',}),
+    rim:patch(new THREE.MeshStandardMaterial({color:0x1a1b1e,metalness:.85,roughness:.32}),{mask,vc:true,pv:'varying vec3 vO;',v0:'vO=position;',pf:'varying vec3 vO;',map:'float r=length(vO.yz); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.40,.41,.43),smoothstep(.283,.287,r)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.45,.24,.03),smoothstep(.040,.036,r));'}),
+    disc:patch(new THREE.MeshStandardMaterial({color:0x4a4744,metalness:.8,roughness:.4}),{mask,vc:true,pv:'varying vec3 vO;',v0:'vO=position;',pf:'varying vec3 vO; uniform float uBrk;',emi:'totalEmissiveRadiance+=vec3(1.,.16,.02)*uBrk*smoothstep(.10,.17,length(vO.yz));'}),
+    cal:patch(new THREE.MeshStandardMaterial({color:0x8a0705,roughness:.4}),{mask,vc:true}),
   });
   for(const k in wm){} const uBrk={value:0};
   // opona-slick (tokarka)
@@ -93,7 +93,7 @@ export async function makeCars(scene,Q,playerColor,nRiv){
     end(){for(const k in this.parts)this.parts[k].count=this.n;for(const w of this.wh)w.count=this.n*4;this.im.needsUpdate=this.car.needsUpdate=this.wi.needsUpdate=this.col.needsUpdate=true;if(this.ci)this.ci.needsUpdate=true;}
     layers(l,on){this.grp.traverse(o=>on?o.layers.enable(l):o.layers.disable(l));}
   }
-  const player=new Set(0,1,0,0,false),near=new Set(1,nRiv+1,.10,1,false),far=new Set(2,nRiv+1,.10,2,true);
+  const pl=Q.lvl>0?0:1,player=new Set(pl,1,0,pl,false),near=new Set(1,nRiv+1,.10,1,false),far=new Set(2,nRiv+1,.10,2,true);
   // LOD2 rysuje takze cienie i odbicia/lusterka
   const cast=new Set(2,nRiv+1,0,2,true);cast.grp.traverse(o=>{if(o.isMesh){o.layers.set(1);o.layers.enable(3);o.castShadow=['paint','carbon','black'].some(k=>cast.parts[k]===o)||o===cast.wh[0];}});far.grp.traverse(o=>{if(o.isMesh)o.castShadow=false;});
   // plama AO pod autem

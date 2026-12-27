@@ -4,8 +4,8 @@ const DEF={
   tor:{w:6.6, pts:[[0,-360,60],[0,330,75],[150,420,70],[285,330,60],[235,150,55],[360,40,60],[520,95,70],[640,-20,60],[600,-230,75],[430,-205,45],[330,-330,50],[395,-470,55],[200,-560,70],[20,-520,75]],
     hill:s=>3.2*Math.sin(s*6.283*2+.6)+2.6*Math.sin(s*6.283*3+2.1)},
   miasto:{w:6.6, pts:[[0,-300,34],[0,300,34],[170,300,40],[170,150,34],[330,150,36],[330,330,40],[500,330,38],[500,-20,36],[380,-20,34],[380,-190,34],[540,-190,40],[540,-380,40],[190,-380,38],[130,-300,60]], hill:()=>0},
-  rajd:{w:4.6, pts:[[0,-300,60],[0,200,50],[-90,290,40],[-40,400,45],[90,430,50],[180,330,45],[130,210,40],[230,120,45],[350,190,45],[450,110,50],[400,-30,45],[500,-130,50],[430,-280,60],[280,-240,40],[230,-350,45],[110,-430,55]],
-    hill:s=>4.5*Math.sin(s*6.283*2+1.)+3.2*Math.sin(s*6.283*5)+1.1*Math.sin(s*6.283*11+2)}
+  gory:{w:5.4, pts:[[0,-300,60],[0,200,50],[-90,290,40],[-40,400,45],[90,430,50],[180,330,45],[130,210,40],[230,120,45],[350,190,45],[450,110,50],[400,-30,45],[500,-130,50],[430,-280,60],[280,-240,40],[230,-350,45],[110,-430,55]],
+    hill:s=>4.5*Math.sin(s*6.283*2+1.)+3.2*Math.sin(s*6.283*5)+.35*Math.sin(s*6.283*11+2)}
 };
 export class Track{
   constructor(kind){
@@ -23,7 +23,7 @@ export class Track{
     for(let k=0;k<(kind==='miasto'?14:26);k++)q=q.map((p,i)=>{const a=q[(i+q.length-1)%q.length],b=q[(i+1)%q.length];return[(a[0]+b[0]+2*p[0])/4,(a[1]+b[1]+2*p[1])/4];});
     let T;[q,T]=res(q,3);
     // start: srodek dlugiej prostej (pierwszy odcinek)
-    let st=0,bd=1e9;const sx=0,sz=kind==='rajd'?-60:60;q.forEach((p,i)=>{const d=Math.hypot(p[0]-sx,p[1]-sz);if(d<bd){bd=d;st=i;}});q=[...q.slice(st),...q.slice(0,st)];
+    let st=0,bd=1e9;const sx=0,sz=kind==='gory'?-60:60;q.forEach((p,i)=>{const d=Math.hypot(p[0]-sx,p[1]-sz);if(d<bd){bd=d;st=i;}});q=[...q.slice(st),...q.slice(0,st)];
     const N=q.length;this.N=N;this.L=T;this.ds=T/N;this.x=new Float32Array(N);this.z=new Float32Array(N);this.y=new Float32Array(N);this.tx=new Float32Array(N);this.tz=new Float32Array(N);this.k=new Float32Array(N);this.ty=new Float32Array(N);
     const h0=D.hill(0);for(let i=0;i<N;i++){this.x[i]=q[i][0];this.z[i]=q[i][1];const s=i/N,near=Math.min(s,1-s)*T;this.y[i]=(D.hill(s)-h0)*smooth(90,260,near);}
     for(let i=0;i<N;i++){const a=(i+N-1)%N,b=(i+1)%N;let dx=this.x[b]-this.x[a],dz=this.z[b]-this.z[a];const l=Math.hypot(dx,dz);this.tx[i]=dx/l;this.tz[i]=dz/l;this.ty[i]=(this.y[b]-this.y[a])/l;}
@@ -32,7 +32,7 @@ export class Track{
     this.smK=this.blur(this.k,8);this.wide=this.blur(this.k,22);
     // bariery: odleglosc od krawedzi jezdni po lewej/prawej
     this.bl=new Float32Array(N);this.br=new Float32Array(N);
-    for(let i=0;i<N;i++){const k=this.wide[i];let l,r;if(kind==='miasto'){l=r=1.5;}else if(kind==='rajd'){l=r=2.6;l+=clamp(-k*150,0,2.5);r+=clamp(k*150,0,2.5);}else{l=5.5+clamp(-k*900,0,9);r=5.5+clamp(k*900,0,9);}this.bl[i]=l;this.br[i]=r;}
+    for(let i=0;i<N;i++){const k=this.wide[i];let l,r;if(kind==='miasto'){l=r=1.5;}else if(kind==='gory'){l=r=3.0;l+=clamp(-k*150,0,2.5);r+=clamp(k*150,0,2.5);}else{l=5.5+clamp(-k*900,0,9);r=5.5+clamp(k*900,0,9);}this.bl[i]=l;this.br[i]=r;}
     this.bl=this.blur(this.bl,10);this.br=this.blur(this.br,10);
     // siatka haszujaca
     this.cell=24;this.hash=new Map();for(let i=0;i<N;i++){const c=Math.floor(this.x[i]/24)+','+Math.floor(this.z[i]/24);(this.hash.get(c)||this.hash.set(c,[]).get(c)).push(i);}

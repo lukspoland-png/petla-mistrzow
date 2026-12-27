@@ -1,6 +1,6 @@
 # Pętla Mistrzów
 
-Wyścigi GT w przeglądarce, na komputer i telefon. 12 aut, 3 okrążenia, 4 oblicza pogody.
+Wyścigi GT w przeglądarce, na komputer i telefon. 12 aut, 3 okrążenia, 4 oblicza pogody, 3 poziomy rywali.
 
 **Zagraj: https://lukspoland-png.github.io/petla-mistrzow/**
 
@@ -14,6 +14,7 @@ Pobierz repozytorium i kliknij dwa razy `START - Graj.bat`. Więcej w `INSTRUKCJ
 
 - `gra/`: gotowa gra (ta sama, która działa pod linkiem)
 - `zrodla/`: kod źródłowy (three.js r188)
+- znacznik `rajd-szuter`: wersja, w której czwarta trasa była rajdem po szutrze
 - `narzedzia/`: serwer lokalny, budowanie (`npm install`, potem `npm run build` w tym folderze) i skrypty, którymi przygotowano materiały
 
 ## Autorzy materiałów

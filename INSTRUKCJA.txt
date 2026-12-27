@@ -6,18 +6,31 @@ NA KOMPUTERZE
 3. Czarnego okna nie zamykaj, dopóki grasz. Koniec zabawy = zamknij je.
 Gdy Windows ostrzeże przed plikiem: "Więcej informacji", potem "Uruchom mimo to".
 
+TRASY
+Złota godzina i Ulewa: tor wyścigowy. Noc w mieście: ulice z neonami.
+Zachód w górach: kręta asfaltowa droga (dawniej rajd po szutrze).
+
 STEROWANIE
 Strzałki lub W A S D: jazda       Spacja: nitro
 C: zmiana kamery                  R: powrót na tor
 Esc: pauza
 
-NA TELEFONIE
+NA TELEFONIE, NAJPROŚCIEJ
+Otwórz w przeglądarce telefonu: https://lukspoland-png.github.io/petla-mistrzow/
+i obróć telefon poziomo.
+
+NA TELEFONIE PRZEZ KOMPUTER (bez internetu)
 1. Telefon i komputer muszą być w tej samej sieci Wi-Fi.
 2. Na komputerze kliknij dwa razy "START - Graj na telefonie".
 3. Gdy Windows zapyta o zaporę, kliknij "Zezwól".
 4. Wpisz w przeglądarce telefonu adres z czarnego okna i obróć telefon poziomo.
-Przyciski na ekranie działają od razu. Skręcanie przechylaniem ruszy dopiero, gdy gra
-będzie w internecie pod adresem https. Tak chcą telefony, nie da się tego obejść.
+Przyciski na ekranie działają od razu. Skręcanie przechylaniem działa tylko pod linkiem
+internetowym (niżej), bo telefony wymagają do tego adresu https.
+
+POZIOM RYWALI (wybierasz w menu, gra go zapamięta)
+Łatwy: jadą spokojnie, hamują wcześnie i zostawiają Ci miejsce.
+Średni: równa walka, czasem popełniają błąd.
+Trudny: jadą szybko, atakują i używają nitro. Sama czysta jazda nie wystarczy do wygranej.
 
 O CO CHODZI
 Startujesz ostatni i masz 3 okrążenia. Czyste wyprzedzenie: 150 punktów i trochę nitro.

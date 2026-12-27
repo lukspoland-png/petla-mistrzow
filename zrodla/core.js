@@ -9,11 +9,11 @@ export const G={ // wspoldzielone obiekty uniformow
   uCloud:{value:new THREE.Vector4(1,0,0,0)}, // sila cieni chmur, sila plam swiatla, przesuniecie x,z
   uFogCol:{value:new THREE.Color()}, uFogSun:{value:new THREE.Color()}, uFogP:{value:new THREE.Vector4(.001,.02,0,0)}, // gestosc, zanik z wysokoscia, poziom, -
   uWet:{value:0}, uNight:{value:0}, uAmb:{value:new THREE.Color()}, uRefl:{value:null}, uRes:{value:new THREE.Vector2(1,1)}, uReflOn:{value:0},
-  uLamp:{value:new THREE.Color()}, uMud:{value:0}, uRain:{value:0},
+  uLamp:{value:new THREE.Color()}, uRain:{value:0},
 };
 
 export const GLSL_COMMON=/* glsl */`
-uniform float uTime; uniform sampler2D uNoise; uniform vec3 uSunDir; uniform vec4 uCloud; uniform vec3 uFogCol; uniform vec3 uFogSun; uniform vec4 uFogP; uniform float uWet; uniform float uNight; uniform float uMud; uniform float uRain;
+uniform float uTime; uniform sampler2D uNoise; uniform vec3 uSunDir; uniform vec4 uCloud; uniform vec3 uFogCol; uniform vec3 uFogSun; uniform vec4 uFogP; uniform float uWet; uniform float uNight; uniform float uRain;
 float h11(float p){p=fract(p*.1031);p*=p+33.33;p*=p+p;return fract(p);}
 float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float cloudShadow(vec3 wp){
@@ -38,6 +38,9 @@ vec3 applyFog(vec3 c,vec3 wp,vec3 cam){
 const FRAG_WP=`vec3 wPos=cameraPosition+(-vViewPosition)*mat3(viewMatrix);`;
 
 const chunkLights=THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );','getDirectionalLightInfo( directionalLight, directLight ); directLight.color*=gCloud;');
+// matowe powierzchnie: odbicie otoczenia i tak jest rozmyte, wiec wystarczy swiatlo rozproszone
+const dullMaps=THREE.ShaderChunk.lights_fragment_maps.replace('getIBLRadiance( geometryViewDir, geometryNormal, material.roughness )','irradiance*RECIPROCAL_PI');
+if(!dullMaps.includes('RECIPROCAL_PI')) console.error('three: zmienil sie chunk odbic');
 if(!chunkLights.includes('gCloud')) console.error('three: zmienil sie chunk swiatel');
 
 /** Dokleja do materialu Standard/Physical nasze efekty.
@@ -50,9 +53,11 @@ export function patch(mat,o={}){
     if(o.v0) s.vertexShader=s.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\n'+o.v0);
     if(o.v) s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+o.v);
     if(o.vn) s.vertexShader=s.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n'+o.vn);
+    if(o.vc) s.vertexShader=s.vertexShader.replace('void main() {',GLSL_COMMON+'\nvarying float vCl;\nvoid main() {').replace('#include <project_vertex>','#include <project_vertex>\n{ vec4 wv=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwv=instanceMatrix*wv;\n#endif\nvCl=cloudShadow((modelMatrix*wv).xyz); }');
     let f=s.fragmentShader;
-    f=f.replace('void main() {',GLSL_COMMON+'\nuniform float uMask;\n'+(o.pf||'')+'\nvoid main() {\n'+FRAG_WP+'\nfloat gCloud=cloudShadow(wPos);');
+    f=f.replace('void main() {',GLSL_COMMON+'\nuniform float uMask;\n'+(o.vc?'varying float vCl;\n':'')+(o.pf||'')+'\nvoid main() {\n'+FRAG_WP+(o.vc?'\nfloat gCloud=vCl;':'\nfloat gCloud=cloudShadow(wPos);'));
     f=f.replace('#include <lights_fragment_begin>',chunkLights);
+    if(o.dull) f=f.replace('#include <lights_fragment_maps>',dullMaps);
     if(o.map) f=f.replace('#include <map_fragment>',(o.keepMap?'#include <map_fragment>\n':'')+o.map);
     if(o.rough) f=f.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n'+o.rough);
     if(o.nrm) f=f.replace('#include <normal_fragment_maps>',(o.keepNrm?'#include <normal_fragment_maps>\n':'')+o.nrm);
@@ -62,7 +67,7 @@ export function patch(mat,o={}){
     f=f.replace('#include <opaque_fragment>',(o.end||'')+'\noutgoingLight=applyFog(outgoingLight,wPos,cameraPosition);\n#include <opaque_fragment>\n'+(mat.transparent?'':'gl_FragColor.a=uMask;'));
     s.fragmentShader=f; mat.userData.shader=s;
   };
-  const key=JSON.stringify([o.pv,o.v0,o.v,o.vn,o.pf,o.map,o.rough,o.nrm,o.emi,o.ao,o.lp,o.end,mat.transparent]); mat.customProgramCacheKey=()=>key;
+  const key=JSON.stringify([o.pv,o.v0,o.v,o.vn,o.pf,o.map,o.rough,o.nrm,o.emi,o.ao,o.lp,o.end,o.vc,o.dull,mat.transparent]); mat.customProgramCacheKey=()=>key;
   if(mat.transparent){ mat.blending=THREE.CustomBlending; mat.blendSrc=THREE.SrcAlphaFactor; mat.blendDst=THREE.OneMinusSrcAlphaFactor; mat.blendSrcAlpha=THREE.ZeroFactor; mat.blendDstAlpha=THREE.OneFactor; }
   return mat;
 }
