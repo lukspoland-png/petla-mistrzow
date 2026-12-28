@@ -11,7 +11,7 @@ export const G={ // wspoldzielone obiekty uniformow
   uCov:{value:new THREE.Vector4(0,0,.4,.6)}, // przesuniecie pola chmur w metrach (wiatr), progi zachmurzenia
   uFogCol:{value:new THREE.Color()}, uFogSun:{value:new THREE.Color()}, uFogP:{value:new THREE.Vector4(.001,.02,0,0)}, // gestosc, zanik z wysokoscia, poziom, -
   uWet:{value:0}, uNight:{value:0}, uAmb:{value:new THREE.Color()}, uRefl:{value:null}, uRes:{value:new THREE.Vector2(1,1)}, uReflOn:{value:0},
-  uLamp:{value:new THREE.Color()}, uRain:{value:0}, uProbe:{value:null}, uGlow:{value:new THREE.Vector2(0,0)}, // neon pod autem gracza, plomien z wydechu
+  uLamp:{value:new THREE.Color()}, uRain:{value:0}, uProbe:{value:null}, uGlow:{value:new THREE.Vector2(0,0)}, uFire:{value:new THREE.Color(0,0,0)}, // neon pod autem gracza, plomien z wydechu
  
 };
 

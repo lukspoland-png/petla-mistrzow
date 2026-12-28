@@ -8,7 +8,8 @@ const SAT=.86,EG=1.12,snd=r=>clamp(800+(r-1150)*.866,780,7400),pop=()=>'pop'+(Ma
 /** wagi dwoch sasiednich petli; petle graja w tej samej fazie walu, wiec wystarczy zwykle przejscie liniowe */
 function weights(P,rpm,out){for(let i=0;i<P.length;i++)out[i]=0;if(rpm<=P[0]){out[0]=1;return;}if(rpm>=P[P.length-1]){out[P.length-1]=1;return;}for(let i=0;i<P.length-1;i++)if(rpm<P[i+1]){const t=(rpm-P[i])/(P[i+1]-P[i]);out[i]=1-t;out[i+1]=t;return;}}
 export class Audio{
-  constructor(){this.on=true;this.c=null;this.vE=.8;this.vR=.7;this.maxRiv=4;this.log=null;}
+  constructor(){this.on=true;this.c=null;this.vE=.8;this.vR=.7;this.maxRiv=4;this.log=null;this.fire=[];this.idle();}
+  idle(){this.e={rpm:800,st:0,pd:1,tail:0,was:false,load:0,gear:1,cut:0,pop:0,thr:0,nx:0,nit:false,sp:0,wa:new Float32Array(ON.length),wc:new Float32Array(IN.length),dt:0,last:this.tn??performance.now()/1000};}
   now(){return this.tn??this.c.currentTime;}
   start(){if(this.c){if(this.c.state!=='running'&&!document.hidden)this.c.resume?.();return;}const A=window.AudioContext||window.webkitAudioContext;if(!A)return;let c;try{c=new A({latencyHint:'interactive'});}catch{return;}this.build(c);c.resume?.();
     document.addEventListener('visibilitychange',()=>{if(document.hidden)c.suspend?.();else c.resume?.();});
@@ -34,22 +35,28 @@ export class Audio{
     this.lon=ON.map(r=>this.loop('on'+r,this.eg,t0));this.lof=ON.map(r=>this.loop('off'+r,this.eg,t0));this.lin=IN.map(r=>this.loop('in'+r,this.eg,t0));this.sc=this.loop('sc',this.eg,t0);
     this.nl=F('lowpass',18000,.5,0,this.busE);this.nr=this.loop('nroar',this.nl,t0);this.pl=F('lowpass',18000,.5,0,this.busE);
     this.rv=[];for(let i=0;i<this.maxRiv;i++){const p=c.createPanner();p.panningModel='equalpower';p.distanceModel='inverse';p.refDistance=8;p.rolloffFactor=1.35;p.maxDistance=220;p.connect(this.rbus);const l=F('lowpass',4000,.6,0,p),g=G(0,l);this.rv.push({p,l,g:g.gain,a:this.loop('on4200',g,t0),b:this.loop('on6200',g,t0),id:-1,pop:0,nx:0,thr:0,w:0,d:0,vr:0});}
-    this.e={rpm:800,st:0,pd:1,tail:0,was:false,load:0,gear:1,cut:0,pop:0,thr:0,nx:0,nit:false,sp:0,wa:new Float32Array(ON.length),wc:new Float32Array(IN.length),last:this.now()};}
+    this.idle();}
   set(p,v,k=.03){if(!Number.isFinite(v))return;const o=p._v;if(o!==undefined&&Math.abs(o-v)<=Math.abs(o)*4e-4+1e-6)return;p._v=v;p.setTargetAtTime(v,this.now(),k);}
   shot(n,v,rate=1,to=this.pl,dl=0){const B=this.B?.[n];if(!B)return;const t=this.now()+dl,s=this.c.createBufferSource();s.buffer=B.b;s.playbackRate.value=rate;const g=this.G(v,to);s.connect(g);s.start(t);s.onended=()=>g.disconnect();this.log?.push([+t.toFixed(3),n,+v.toFixed(2)]);}
-  /** s: active, menu, rpm, gear, thr, brk, inside, slip, v, rain, nitro (0..1), rough, riv:[{id,x,y,z,rpm,thr,kind}] w ukladzie kamery */
-  upd(s){if(!this.c||this.c.state==='closed')return;const S=(p,v,k)=>this.set(p,v,k);
-    S(this.tyre.g.gain,s.active?clamp(s.slip,0,1)*.17:0);S(this.tyre.f.frequency,760+s.slip*420);S(this.wind.g.gain,s.active?s.v/80*(s.inside?.07:.11):0);S(this.wind.f.frequency,350+s.v*9);S(this.rain.g.gain,s.active||s.menu?s.rain*.05:0);S(this.road.g.gain,s.active?s.rough*.6+(s.v/80)*.10:0);
-    S(this.wip.g.gain,s.active&&s.wip?Math.min(.030,s.wip*.010):0,.03);const e=this.e;if(!e)return;const t=this.now(),dt=clamp(t-e.last,0,.1);e.last=t;if(!s.active){S(this.eg.gain,0,.05);S(this.nr.g,0,.05);for(const r of this.rv)S(r.g,0,.05);e.pop=e.tail=0;e.nit=false;e.was=false;if(!s.pause)e.st=0;return;}
-    /* rozrusznik na starcie wyscigu, potem silnik zaskakuje i siada na wolne obroty */ if(!e.was){e.was=true;if(s.grid){e.st=1.5;e.rpm=800;e.load=0;this.shot('starter',.85,1,this.eg2);}}const crank=e.st>.55;if(e.st>0)e.st=Math.max(0,e.st-dt);const flare=e.st>0&&!crank;
+  /** stan silnika i popcorn; dziala tez bez dzwieku, bo od tych samych strzalow zaleza plomienie z rur */
+  mind(s){const e=this.e,t=this.tn??performance.now()/1000,dt=e.dt=clamp(t-e.last,0,.1);e.last=t;if(!s.active){e.pop=e.tail=0;e.was=false;this.fire.length=0;if(!s.pause)e.st=0;return;}
+    /* rozrusznik na starcie wyscigu, potem silnik zaskakuje i siada na wolne obroty */ if(!e.was){e.was=true;if(s.grid){e.st=1.5;e.rpm=800;e.load=0;this.shot('starter',.85,1,this.eg2);}}const crank=e.crank=e.st>.55;if(e.st>0)e.st=Math.max(0,e.st-dt);const flare=e.st>0&&!crank;
     // biegi: krotkie odciecie zaplonu, potem obroty spadaja naprawde; przy redukcji przegazowka
-    if(s.gear!==e.gear){const up=s.gear>e.gear;if(up&&e.gear>0){e.cut=.10;if(e.load>.6&&e.rpm>4600)this.shot(bang(),.75+.25*Math.random(),.95+.15*Math.random(),this.pl,.045);}else if(!up&&e.rpm>2600&&s.v>8){e.blip=.18;if(s.thr<.3){e.pd=Math.max(e.pop,.8+.5*Math.random());e.pop=e.pd;e.tail=1.9;e.nx=.03;}}e.gear=s.gear;}
+    if(s.gear!==e.gear){const up=s.gear>e.gear;if(up&&e.gear>0){e.cut=.10;if(e.load>.6&&e.rpm>4600)this.boom(bang(),.75+.25*Math.random(),.95+.15*Math.random(),.045);}else if(!up&&e.rpm>2600&&s.v>8){e.blip=.18;if(s.thr<.3){e.pd=Math.max(e.pop,.8+.5*Math.random());e.pop=e.pd;e.tail=1.9;e.nx=.03;}}e.gear=s.gear;}
     e.cut=Math.max(0,e.cut-dt);e.blip=Math.max(0,(e.blip||0)-dt);const tg=flare?2650:snd(s.rpm*(e.blip>0?1.06:1));e.rpm+=(tg-e.rpm)*(1-Math.exp(-dt/(tg<e.rpm?(s.grid?.3:.050):.035)));const ld=e.cut>0||crank?0:flare?.55:Math.max(s.thr,e.blip>0?.6:0);e.load+=(ld-e.load)*(1-Math.exp(-dt/(ld<e.load?.025:.030)));
     // popcorn: po zdjeciu nogi z gazu niespalone paliwo strzela w wydechu; odstepy, glosnosc i wysokosc losowe
     e.sp+=(e.load*clamp(e.rpm/7000,0,1)-e.sp)*(1-Math.exp(-dt/.4));
     if(e.thr>.45&&s.thr<.15&&e.rpm>3000){e.pd=e.pop=clamp(.5+1.9*(e.rpm-3000)/4000+.4*(Math.random()-.5),.5,2.4);e.tail=e.rpm>4500?2.6:1.1;e.nx=.02+.04*Math.random();if(e.sp>.35)this.shot(Math.random()<.4?'flut':'swoosh',.30+.45*e.sp,.94+.12*Math.random(),this.eg2);}
     e.thr=s.thr<.15&&e.thr>.45?0:Math.max(s.thr,e.thr-dt*2.5);if(s.thr>.2)e.pop=e.tail=0;
-    if((e.pop>0||e.tail>0)&&e.rpm>1900){if(e.pop>0)e.pop-=dt;else e.tail-=dt;e.nx-=dt;if(e.nx<=0){const k=e.pop>0?clamp(e.pop/e.pd,.25,1):.18,big=Math.random()<.11;this.shot(big?bang():pop(),big?1.1:.68+.47*Math.random(),.9+.2*Math.random());e.nx=clamp(-Math.log(1-Math.random()*.97)*.05+.022,0,.2)/k**.8;}}
+    if((e.pop>0||e.tail>0)&&e.rpm>1900){if(e.pop>0)e.pop-=dt;else e.tail-=dt;e.nx-=dt;if(e.nx<=0){const k=e.pop>0?clamp(e.pop/e.pd,.25,1):.18,big=Math.random()<.11;this.boom(big?bang():pop(),big?1.1:.68+.47*Math.random(),.9+.2*Math.random());e.nx=clamp(-Math.log(1-Math.random()*.97)*.05+.022,0,.2)/k**.8;}}}
+  /** strzal z wydechu: dzwiek i zapis chwili, w ktorej bedzie go slychac (z opoznieniem glosnika) */
+  boom(n,v,rate,dl=0){const c=this.c,run=c&&(c.state==='running'||this.tn!==undefined);if(run)this.shot(n,v,rate,this.pl,dl);this.fire.push({t:performance.now()/1000+dl+.0017/rate+(run?c.outputLatency||c.baseLatency||0:0),v,big:n[0]==='b'});}
+  /** strzaly, ktore slychac najpozniej za `ahead` sekund */
+  due(ahead){const f=this.fire,t=performance.now()/1000+ahead,o=[];for(let i=0;i<f.length;)if(f[i].t<=t){const q=f.splice(i,1)[0];if(t-q.t<.25)o.push(q);}else i++;return o;}
+  /** s: active, menu, rpm, gear, thr, brk, inside, slip, v, rain, nitro (0..1), rough, riv:[{id,x,y,z,rpm,thr,kind}] w ukladzie kamery */
+  upd(s){this.mind(s);if(!this.c||this.c.state==='closed')return;const S=(p,v,k)=>this.set(p,v,k);
+    S(this.tyre.g.gain,s.active?clamp(s.slip,0,1)*.17:0);S(this.tyre.f.frequency,760+s.slip*420);S(this.wind.g.gain,s.active?s.v/80*(s.inside?.07:.11):0);S(this.wind.f.frequency,350+s.v*9);S(this.rain.g.gain,s.active||s.menu?s.rain*.05:0);S(this.road.g.gain,s.active?s.rough*.6+(s.v/80)*.10:0);
+    S(this.wip.g.gain,s.active&&s.wip?Math.min(.030,s.wip*.010):0,.03);if(!this.lon)return;const e=this.e,dt=e.dt,crank=e.crank;if(!s.active){S(this.eg.gain,0,.05);S(this.nr.g,0,.05);for(const r of this.rv)S(r.g,0,.05);e.nit=false;return;}
     const r=e.rpm,L=e.load,inn=s.inside;weights(ON,r,e.wa);weights(IN,r,e.wc);const kk=.012,lo=clamp((r-1900)/600,0,1);
     this.lon.forEach((q,i)=>{S(q.k,r/q.r,kk);S(q.g,e.wa[i]*L,kk);});this.lof.forEach((q,i)=>{S(q.k,r/q.r,kk);S(q.g,e.wa[i]*(1-L),kk);});this.lin.forEach((q,i)=>{S(q.k,r/q.r,kk);S(q.g,e.wc[i]*L*.7*lo*(inn?1.5:1),kk);});
     S(this.sc.k,r/6000,kk);S(this.sc.g,Math.pow(clamp((r-1000)/6000,0,1.1),1.3)*(.1+.9*L)*(inn?.75:.42),kk);
