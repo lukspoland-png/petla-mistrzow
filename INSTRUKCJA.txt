@@ -14,6 +14,8 @@ STEROWANIE
 Strzałki lub W A S D: jazda       Spacja: nitro
 C: zmiana kamery                  R: powrót na tor
 Esc: pauza
+Kolejne kamery: za autem, z dala (5 m za zderzakiem), na masce, kokpit.
+Na telefonie zmienia je przycisk z aparatem.
 
 NA TELEFONIE, NAJPROŚCIEJ
 Otwórz w przeglądarce telefonu: https://lukspoland-png.github.io/petla-mistrzow/
