@@ -55,11 +55,16 @@ async function build(modeKey,prog=()=>{}){
   w.minimap=(()=>{let a=1e9,b=-1e9,c=1e9,d=-1e9;const pts=[];for(let i=0;i<track.N;i+=5){const x=track.x[i],z=track.z[i];pts.push([x,z]);a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,z);d=Math.max(d,z);}const sp=Math.max(b-a,d-c);return{pts,cx:(a+b)/2,cz:(c+d)/2,sp};})();
   // shadery kompiluja sie rownolegle, jeszcze pod paskiem wczytywania; cel musi miec ten sam format co obraz gry
   await step(.88);{const rt=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:Q.msaa});const cp=c=>{renderer.setRenderTarget(rt);const q=renderer.compileAsync(scene,c);renderer.setRenderTarget(null);return q;};cock.root.visible=true;try{await cp(cam);}catch{}cock.root.visible=false;rt.dispose();}
-  w.wip=new Wiper();scene.add(w.wip.m,w.wip.cowl);
+  w.wip=new Wiper();scene.add(w.wip.m,w.wip.cowl);cabinMask(w);
   await step(.96);if(W)dispose(W);W=w;w.pc.color.setHex(COLORS[S.color].c);resize(true);grid();
   poseCars(0);cam.position.set(0,3,-10);
   prog(1);return w;
 }
+/** Wnetrze kabiny zaznacza swoje piksele w szablonie, a swiat ich nie rusza. Bez tego do kabiny wchodzily: plama swiatel rywala z tylu, nadwozie ocierajacego sie auta, trawa przez podloge i banda przez drzwi. */
+function cabinMask(w){const all=new Set(),inside=new Set();w.cock.root.traverse(o=>{if(o.material&&!o.material.transparent&&!o.material.userData.out)inside.add(o.material);});
+  for(const m of inside){all.add(m);m.stencilRef=1;m.stencilFunc=THREE.AlwaysStencilFunc;m.stencilZPass=THREE.ReplaceStencilOp;}
+  const cab=new Set();w.cock.root.traverse(o=>{if(o.material&&!o.material.userData.out)cab.add(o);});
+  w.scene.traverse(o=>{if(!o.material||cab.has(o))return;for(const m of[].concat(o.material)){all.add(m);m.stencilWriteMask=0;m.stencilRef=1;m.stencilFunc=THREE.NotEqualStencilFunc;}});let on=false;w.mask=v=>{if(v!==on){on=v;for(const m of all)m.stencilWrite=v;}};}
 function dispose(w){for(const t of w.cvT)t.dispose();for(const t of TEXS.file)t.dispose();w.scene.traverse(o=>{o.geometry?.dispose();if(o.material)for(const m of[].concat(o.material)){for(const k in m)if(m[k]?.isTexture)m[k].dispose();m.dispose();}if(o.shadow?.map)o.shadow.dispose?.();if(o.isInstancedMesh)o.dispose();});w.mrt.dispose();w.rrt?.dispose();w.probe?.dispose();w.sky.rt?.dispose();w.sky.cl.dispose();}
 const race={};
 function grid(){if(W.pc)for(const c of[W.pc,...W.rc]){c.dirt=.06;c.heat=0;}const L=W.track.L;for(const r of W.riv)r.level(S.lv);race.lv=S.lv;W.riv.forEach((r,i)=>r.place(L-4.6-i*8,(i%2?-2.6:2.6)*(W.track.W/6.6)));W.player.place(L-4.6-(NC-1)*8,-2.6*(W.track.W/6.6));
@@ -155,7 +160,7 @@ function render(dt,cam){const w=W,c=w.cars,p=w.player,M=w.mode,Q=w.Q;frame++;
   const L=w.light,f=V(Math.sin(p.h),0,Math.cos(p.h));const ct=V(p.x,p.y,p.z).addScaledVector(f,Q.shR*(cam.inside||cam.hood?.75:.55));const ld=M.light;const tx=Q.shR*2/Q.shadow;L.target.position.copy(ct);L.position.copy(ct).addScaledVector(ld,230);L.updateMatrixWorld();{const m=new THREE.Matrix4().lookAt(L.position,L.target.position,V(0,1,0)),mi=m.clone().invert();const q=ct.clone().applyMatrix4(mi);q.x=Math.round(q.x/tx)*tx;q.y=Math.round(q.y/tx)*tx;q.applyMatrix4(m);L.position.add(q).sub(ct);L.target.position.copy(q);}L.target.updateMatrixWorld();
   if(w.sc.nature){const e=w.cam.matrixWorld.elements,l=w.track.locate(cp.x,cp.z,p.loc.i),fw=-(e[8]*w.track.tx[l.i]+e[10]*w.track.tz[l.i])>0;SHU.uSM.value=L.castShadow?L.shadow.map?.depthTexture||null:null;SHU.uSMon.value=SHU.uSM.value?1:0;SHU.uSMm.value=L.shadow.matrix;w.sc.nature(cp,l.s,fw);}
   if(w.spot){const e=w.pc.mat;w.spot.position.set(0,.75,2.1).applyMatrix4(e);w.spot.target.position.set(0,-.35,17).applyMatrix4(e);w.spot.target.updateMatrixWorld();}
-  if(cam.inside){w.cock.root.matrix.copy(w.pc.mat);w.cock.root.matrixWorldNeedsUpdate=true;w.cock.cab.uDisp.value.copy(w.cock.dispPos).applyMatrix4(w.pc.mat);w.cock.wheel.rotation.z=-p.st*lerp(.95,.42,clamp(p.v/60,0,1));w.cock.draw(dash(),performance.now());}
+  w.mask(!!cam.inside);if(cam.inside){w.cock.root.matrix.copy(w.pc.mat);w.cock.root.matrixWorldNeedsUpdate=true;w.cock.cab.uDisp.value.copy(w.cock.dispPos).applyMatrix4(w.pc.mat);w.cock.wheel.rotation.z=-p.st*lerp(.95,.42,clamp(p.v/60,0,1));w.cock.draw(dash(),performance.now());}
   G.uCloud.value.z+=dt*M.wind[0];G.uCloud.value.w+=dt*M.wind[1];G.uCov.value.x+=dt*M.cl.wind[0];G.uCov.value.y+=dt*M.cl.wind[1];if(dt>0)w.sky.cl.step();if(w.fx.uV)w.fx.uV.value.set(p.vx,0,p.vz);
   renderer.info.reset();
   // lusterka

@@ -4,7 +4,9 @@ import {patch,clamp,lerp} from './core.js';
 // wysokosc szyby (uklad auta, m), dopasowana do siatki auta: blad do 3,5 mm; ten sam wzor jest w post.js
 const gy=(x,z)=>1.1912-.1943*z-.0186*z*z+x*x*(-.051-.0863*z+.0798*z*z);
 // os (szyba konczy sie na z=1,62), kat spoczynku i konca (od +x), zasieg piora, skala wzdluz szyby
-export const W0={x:.30,z:1.69,A0:2.84,A1:1.17,R0:.31,R1:1.09,SL:1.026};
+export const W0={x:.30,z:1.69,A0:2.84,A1:1.217,R0:.17,R1:1.09,SL:1.026};
+// ramie wysuwa sie w srodku ruchu (jak w autach z jedna wycieraczka): siega gory i prawego brzegu, a w spoczynku miesci sie nisko na szybie; u=0 dol, 1 koniec; to samo w post.js
+const ss=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};export const ext=u=>.27*ss(0,.36,u)-.13*ss(.40,1,u);
 const N=15,H=10,base=x=>1.625-.37*x*x; // dolna krawedz szyby
 const box=(ix,o,n)=>{for(let i=0;i<n-1;i++)for(let k=0;k<4;k++){const a=o+i*4+k,c=o+i*4+(k+1)%4;ix.push(a,a+4,c,c,a+4,c+4);}for(const e of[0,n-1]){const q=o+e*4;ix.push(q,q+1,q+2,q,q+2,q+3);}};
 export class Wiper{
@@ -17,7 +19,7 @@ export class Wiper{
   /** rain 0..1, v m/s; w suchej jezdzie pioro lezy na dole */
   step(dt,rain,v){const want=rain>.05;if(want||this.t>0){this.on=true;this.t+=dt;if(this.t>=this.C){this.t=want?this.t-this.C:0;this.n=(this.n+1)%64;this.gap=this.C-this.T;/* tempo zmienia sie tylko na dole */const k=clamp(v/65,0,1);this.T=rain>.6?lerp(1.25,1.05,k):lerp(1.5,1.3,k);this.C=this.T+(rain>.6?lerp(.95,.75,k):lerp(2.6,1.9,k));if(this.t>this.C)this.t=0;}}else this.on=false;
     const f=this.t<this.T?this.t/this.T:0,x=.5-.5*Math.cos(f*6.28318);this.dx=dt>0?Math.abs(x-this.x)/dt:0;if(x!==this.x){this.x=x;this.shape();}}
-  shape(){const w0=W0,a=lerp(w0.A0,w0.A1,this.x),c=Math.cos(a),s=Math.sin(a),p=this.p;let o=0;for(const b of[0,1])for(let i=0;i<N;i++){const u=i/(N-1),r=b?lerp(w0.R0,w0.R1,u):lerp(0,.70,u),w=b?.0055:lerp(.015,.007,u),h0=b?.003:lerp(.014,.015,u)+.006*Math.sin(u*3.14),h1=h0+(b?.013:.011);for(const[q,h]of[[-1,h0],[1,h0],[1,h1],[-1,h1]]){const x=w0.x+c*r-s*q*w,z=w0.z-(s*r+c*q*w)/w0.SL;p[o++]=x;p[o++]=gy(x,z)+h;p[o++]=z;}}this.g.attributes.position.needsUpdate=true;this.g.computeVertexNormals();}
+  shape(){const w0=W0,E=ext(this.x),a=lerp(w0.A0,w0.A1,this.x),c=Math.cos(a),s=Math.sin(a),p=this.p;let o=0;for(const b of[0,1])for(let i=0;i<N;i++){const u=i/(N-1),r=b?lerp(w0.R0,w0.R1,u)+E:lerp(0,.66+E,u),w=b?.0055:lerp(.015,.007,u),h0=b?.003:lerp(.014,.015,u)+.006*Math.sin(u*3.14),h1=h0+(b?.013:.011);for(const[q,h]of[[-1,h0],[1,h0],[1,h1],[-1,h1]]){const x=w0.x+c*r-s*q*w,z=w0.z-(s*r+c*q*w)/w0.SL;p[o++]=x;p[o++]=gy(x,z)+h;p[o++]=z;}}this.g.attributes.position.needsUpdate=true;this.g.computeVertexNormals();}
   /** dla shadera: punkt ekranu -> kierunek patrzenia w ukladzie auta, polozenie oka i chwila ruchu piora */
   project(cam,car){const e=cam.matrixWorld.elements,i=this.inv.copy(car).invert(),t=Math.tan(cam.fov*Math.PI/360),ta=t*cam.aspect,q=(k,s)=>this.a.set(e[k]*s,e[k+1]*s,e[k+2]*s).transformDirection(i).toArray();const R=q(0,1),U=q(4,1),F=q(8,-1);this.E.set(e[12],e[13],e[14]).applyMatrix4(i);
     const m=[0,1,2].map(k=>[2*ta*R[k],2*t*U[k],F[k]-ta*R[k]-t*U[k]]);this.H.set(...m[0],...m[1],...m[2]);this.P.set(this.on?this.t:-1,this.T,this.gap,this.n);}
