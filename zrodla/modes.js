@@ -12,7 +12,7 @@ export const MODES={
     phys:{grip:18,aero:.40,acc:10.3,pow:550,top:79,brake:16},prof:[19.2,76,13.6]},
 };
 export const QUAL=[
-  {n:'Niska',lvl:0,scale:.62,maxPx:640*1138,msaa:0,shadow:1024,shR:34,mb:5,rays:0,refl:.22,aniso:2,terrain:90,trees:750,parts:220,rainN:1200,rocks:260,signs:24,hi:0,mir:3,rough:1},
+  {n:'Niska',lvl:0,scale:.62,maxPx:640*1138,msaa:0,shadow:1024,shR:34,mb:4,rays:0,refl:.22,aniso:2,terrain:90,trees:750,parts:220,rainN:1200,rocks:260,signs:24,hi:0,mir:3,rough:1},
   {n:'Średnia',lvl:1,scale:.80,maxPx:900*1600,msaa:0,shadow:1536,shR:48,mb:5,rays:1,refl:.24,aniso:4,terrain:130,trees:1400,parts:420,rainN:2600,rocks:420,signs:36,hi:0,mir:2},
   {n:'Wysoka',lvl:2,scale:1,maxPx:1200*2133,msaa:2,shadow:2048,shR:62,mb:11,rays:1,refl:.5,aniso:8,dof:1,terrain:180,trees:2300,parts:700,rainN:4500,rocks:650,signs:48,hi:1,mir:1},
   {n:'Ultra',lvl:3,scale:1,dpr:2,maxPx:2160*3840,msaa:4,shadow:4096,shR:85,mb:17,rays:1,refl:.75,aniso:16,dof:1,terrain:230,trees:3600,parts:1100,rainN:7000,rocks:900,signs:60,hi:1,mir:1},
