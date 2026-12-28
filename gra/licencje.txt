@@ -6,15 +6,14 @@ Oparty na "Free Concept Car 004" (Unity Fan, domena publiczna).
 Licencja: Creative Commons Attribution 4.0 (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/
 Źródło: https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept
 Zmiany: usunięte logotypy i tablice rejestracyjne (licencja ich nie obejmuje), dodane skrzydło, splitter,
-dyfuzor, klatka i kierowca, nowe malowania i materiały, uproszczone wersje dla dalszych aut.
+dyfuzor, klatka i kierowca, karbonowy pakiet nadwozia i druga wersja nadwozia, nowe malowania i materiały, uproszczone wersje dla dalszych aut.
 
 DŁOŃ W KOKPICIE
 "generic-hand" z pakietu @webxr-input-profiles/assets 1.0.20, © 2019 Amazon, licencja MIT.
 Źródło: https://github.com/immersive-web/webxr-input-profiles
 
-NIEBO, DRZEWA I NAWIERZCHNIE: Poly Haven, licencja CC0 (bez ograniczeń), https://polyhaven.com
-Niebo: Cedar Bridge Sunset 1 (Dario Barresi); Minedump Flats (Dimitrios Savva, Jarod Guest);
-  Overcast Soil (Pure Sky) (Jarod Guest, Sergej Majboroda)
+DRZEWA I NAWIERZCHNIE: Poly Haven, licencja CC0 (bez ograniczeń), https://polyhaven.com
+(niebo i chmury gra liczy sama)
 Drzewa: Fir Sapling Medium, Pine Sapling Medium, Island Tree 01 i 02 (Rob Tuytel, Rico Cilliers);
   Tree Small 02 (Rico Cilliers)
 Nawierzchnie: Asphalt Track (Dimitrios Savva); Leafy Grass i Withered Grass (Charlotte Baglioni);
@@ -24,7 +23,9 @@ SILNIK 3D
 three.js r188, © three.js authors, licencja MIT, https://threejs.org
 
 DŹWIĘKI
-Wszystkie dźwięki gra tworzy sama w trakcie jazdy. Nie użyto żadnych nagrań.
+Silnik V8, sprężarka, strzały z wydechu, zawór upustowy, rozrusznik i nitro: własne dźwięki projektu,
+  © VERSUSAI, zsyntetyzowane z pomocą Claude. Nie ma w nich nagrań innych osób.
+Opony, wiatr, deszcz, wycieraczka i uderzenia: gra liczy je sama w trakcie jazdy.
 
 TREŚĆ LICENCJI MIT (three.js, generic-hand)
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated

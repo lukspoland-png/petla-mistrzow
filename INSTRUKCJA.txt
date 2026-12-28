@@ -37,6 +37,14 @@ Startujesz ostatni i masz 3 okrążenia. Czyste wyprzedzenie: 150 punktów i tro
 Wyprzedzenie z obcierką: 60 punktów. Poślizg też daje punkty i ładuje nitro.
 Zderzenie zwalnia, ale nie kończy wyścigu.
 
+CO MOŻESZ USTAWIĆ W MENU (gra to zapamięta)
+Neon pod autem: włączasz i wyłączasz jednym kliknięciem.
+Dźwięk: dwa suwaki, osobno silnik i reszta. Można też wyłączyć wszystko naraz.
+Licznik klatek: pokazuje w rogu, jak płynnie działa gra.
+Grafika: Niska, Średnia, Wysoka, Ultra. Ultra wygląda najlepiej, ale potrzebuje
+mocnej karty graficznej. Wycieraczka w deszczu rusza sama.
+Na telefonie dźwięk włącza się po pierwszym dotknięciu ekranu.
+
 GDY GRA PRZYCINA
 W menu wybierz "Niska" i zostaw zaznaczone "Pilnuj płynności".
 Laptop z dwiema kartami: Ustawienia Windows > System > Ekran > Grafika, dodaj swoją

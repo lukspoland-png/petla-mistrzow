@@ -4,25 +4,30 @@ export const clamp=(x,a,b)=>x<a?a:x>b?b:x, lerp=(a,b,t)=>a+(b-a)*t, smooth=(a,b,
 export const damp=(a,b,k,dt)=>lerp(a,b,1-Math.exp(-k*dt));
 export function rng(seed){let s=seed>>>0;return()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 
+export const CFG={lvl:1}; // poziom jakosci budowanej trasy
 export const G={ // wspoldzielone obiekty uniformow
   uTime:{value:0}, uNoise:{value:null}, uSunDir:{value:new THREE.Vector3(0,1,0)}, uSunCol:{value:new THREE.Color()},
   uCloud:{value:new THREE.Vector4(1,0,0,0)}, // sila cieni chmur, sila plam swiatla, przesuniecie x,z
+  uCov:{value:new THREE.Vector4(0,0,.4,.6)}, // przesuniecie pola chmur w metrach (wiatr), progi zachmurzenia
   uFogCol:{value:new THREE.Color()}, uFogSun:{value:new THREE.Color()}, uFogP:{value:new THREE.Vector4(.001,.02,0,0)}, // gestosc, zanik z wysokoscia, poziom, -
   uWet:{value:0}, uNight:{value:0}, uAmb:{value:new THREE.Color()}, uRefl:{value:null}, uRes:{value:new THREE.Vector2(1,1)}, uReflOn:{value:0},
-  uLamp:{value:new THREE.Color()}, uRain:{value:0},
+  uLamp:{value:new THREE.Color()}, uRain:{value:0}, uProbe:{value:null}, uGlow:{value:new THREE.Vector2(0,0)}, // neon pod autem gracza, plomien z wydechu
+ 
 };
 
+// jedno pole zachmurzenia dla chmur na niebie i dla ich cieni na torze
+export const GLSL_COVER=/* glsl */`
+float coverAt(vec2 p){ vec2 q=p+uCov.xy; float n=texture2D(uNoise,q/2600.).r*.60+texture2D(uNoise,q.yx/8300.+.31).r*.40; return smoothstep(uCov.z,uCov.w,n); }`;
 export const GLSL_COMMON=/* glsl */`
-uniform float uTime; uniform sampler2D uNoise; uniform vec3 uSunDir; uniform vec4 uCloud; uniform vec3 uFogCol; uniform vec3 uFogSun; uniform vec4 uFogP; uniform float uWet; uniform float uNight; uniform float uRain;
+uniform vec4 uCov; uniform float uTime; uniform sampler2D uNoise; uniform vec3 uSunDir; uniform vec4 uCloud; uniform vec3 uFogCol; uniform vec3 uFogSun; uniform vec4 uFogP; uniform float uWet; uniform float uNight; uniform float uRain;
 float h11(float p){p=fract(p*.1031);p*=p+33.33;p*=p+p;return fract(p);}
 float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+${GLSL_COVER}
 float cloudShadow(vec3 wp){
   if(uCloud.x<=0.) return 1.;
   vec2 dir=normalize(uSunDir.xz+vec2(1e-4)); vec2 p=wp.xz-uSunDir.xz/max(uSunDir.y,.12)*wp.y;
   vec2 q=vec2(dot(p,dir)*.42,dot(p,vec2(-dir.y,dir.x)));
-  float big=texture2D(uNoise,q/560.+uCloud.zw).r;
-  float mid=texture2D(uNoise,q/97.+uCloud.zw*5.).g;
-  float cl=smoothstep(.40,.56,big+(mid-.5)*.22);
+  float big=1.-smoothstep(.18,.95,coverAt(p+uSunDir.xz/max(uSunDir.y,.12)*900.)); float cl=big;
   float dap=texture2D(uNoise,q/31.+uCloud.zw*2.).g*.62+texture2D(uNoise,q/11.3).b*.38;
   dap=smoothstep(.43,.60,dap+ (big-.5)*.45);
   float s=mix(1.,cl,uCloud.x); return s*mix(1.,dap,uCloud.y);
@@ -57,6 +62,7 @@ export function patch(mat,o={}){
     let f=s.fragmentShader;
     f=f.replace('void main() {',GLSL_COMMON+'\nuniform float uMask;\n'+(o.vc?'varying float vCl;\n':'')+(o.pf||'')+'\nvoid main() {\n'+FRAG_WP+(o.vc?'\nfloat gCloud=vCl;':'\nfloat gCloud=cloudShadow(wPos);'));
     f=f.replace('#include <lights_fragment_begin>',chunkLights);
+    if(o.probe) f=f.replace('#include <envmap_physical_pars_fragment>','uniform samplerCube uProbe;\n'+THREE.ShaderChunk.envmap_physical_pars_fragment.replace('vec4 envMapColor = textureLod( envMap, envMapRotation * reflectVec, roughnessToMip( roughness ) );','vec4 envMapColor = textureLod( uProbe, reflectVec, clamp(roughness*7.,0.,6.) );'));
     if(o.dull) f=f.replace('#include <lights_fragment_maps>',dullMaps);
     if(o.map) f=f.replace('#include <map_fragment>',(o.keepMap?'#include <map_fragment>\n':'')+o.map);
     if(o.rough) f=f.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n'+o.rough);
@@ -67,7 +73,7 @@ export function patch(mat,o={}){
     f=f.replace('#include <opaque_fragment>',(o.end||'')+'\noutgoingLight=applyFog(outgoingLight,wPos,cameraPosition);\n#include <opaque_fragment>\n'+(mat.transparent?'':'gl_FragColor.a=uMask;'));
     s.fragmentShader=f; mat.userData.shader=s;
   };
-  const key=JSON.stringify([o.pv,o.v0,o.v,o.vn,o.pf,o.map,o.rough,o.nrm,o.emi,o.ao,o.lp,o.end,o.vc,o.dull,mat.transparent]); mat.customProgramCacheKey=()=>key;
+  const key=JSON.stringify([o.pv,o.v0,o.v,o.vn,o.pf,o.map,o.rough,o.nrm,o.emi,o.ao,o.lp,o.end,o.vc,o.dull,o.probe,mat.transparent,CFG.lvl]); mat.customProgramCacheKey=()=>key;
   if(mat.transparent){ mat.blending=THREE.CustomBlending; mat.blendSrc=THREE.SrcAlphaFactor; mat.blendDst=THREE.OneMinusSrcAlphaFactor; mat.blendSrcAlpha=THREE.ZeroFactor; mat.blendDstAlpha=THREE.OneFactor; }
   return mat;
 }

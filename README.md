@@ -19,4 +19,4 @@ Pobierz repozytorium i kliknij dwa razy `START - Graj.bat`. Więcej w `INSTRUKCJ
 
 ## Autorzy materiałów
 
-Model auta: „Car Concept”, © 2024 Darmstadt Graphics Group GmbH, Eric Chadwick, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), zmodyfikowany. Dłoń: © 2019 Amazon, MIT. Niebo, drzewa i nawierzchnie: [Poly Haven](https://polyhaven.com), CC0. Silnik: three.js, MIT. Pełna lista: [gra/licencje.txt](gra/licencje.txt).
+Model auta: „Car Concept”, © 2024 Darmstadt Graphics Group GmbH, Eric Chadwick, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), zmodyfikowany. Dłoń: © 2019 Amazon, MIT. Drzewa i nawierzchnie: [Poly Haven](https://polyhaven.com), CC0. Dźwięki: © VERSUSAI, zsyntetyzowane z pomocą Claude. Silnik: three.js, MIT. Pełna lista: [gra/licencje.txt](gra/licencje.txt).
